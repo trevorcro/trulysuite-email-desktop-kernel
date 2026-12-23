@@ -52,6 +52,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- The sign-in provider answers no other app (2026-12-23, as in
+             Truly One, Notes and Locate): its permission is removed above,
+             so exported any app could declare it itself and read the
+             account's user id and key. -->
+        <provider android:name="org.unifiedhub.truly_account.SharedSignInProvider" android:exported="false" tools:replace="android:exported" />
         <!-- Continue with Facebook (2026-12-23; res/values/strings.xml).
              Sign-in only: no app events, no advertising id sent to Meta. -->
         <meta-data
