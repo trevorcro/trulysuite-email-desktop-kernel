@@ -1,0 +1,92 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The internet: to the user's own mail servers (IMAP, POP3, SMTP),
+         and, signed in, trulysuite.com (the Truly Suite account and the
+         settings kept in it). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No permissions shared with the other Truly apps (the user asked,
+         2026-10-29: "NO SHARED PERMISSIONS"): signed with the release key,
+         an app declaring the same permission as one signed otherwise could
+         not be installed beside it. -->
+    <permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
+    <uses-permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
+    <permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" tools:node="remove" />
+    <uses-permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" tools:node="remove" />
+    <permission android:name="com.trulysuite.permission.CALL_EVENTS" tools:node="remove" />
+    <uses-permission android:name="com.trulysuite.permission.CALL_EVENTS" tools:node="remove" />
+    <permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
+    <uses-permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
+    <!-- Attachments come from the system's file and photo pickers, which need
+         no permission; nothing reads the photo library. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <application
+        android:label="Mail by Truly"
+        android:name="${applicationName}"
+        android:hasFragileUserData="true"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        <!-- Continue with Facebook (2026-12-23; res/values/strings.xml).
+             Sign-in only: no app events, no advertising id sent to Meta. -->
+        <meta-data
+            android:name="com.facebook.sdk.ApplicationId"
+            android:value="@string/facebook_app_id" />
+        <meta-data
+            android:name="com.facebook.sdk.ClientToken"
+            android:value="@string/facebook_client_token" />
+        <meta-data
+            android:name="com.facebook.sdk.AutoLogAppEventsEnabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.facebook.sdk.AutoInitEnabled"
+            android:value="true" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Opening a mail's links and attachments in other apps. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <!-- Continue with Facebook hands over to the Facebook app when it
+             is there. -->
+        <package android:name="com.facebook.katana" />
+    </queries>
+</manifest>

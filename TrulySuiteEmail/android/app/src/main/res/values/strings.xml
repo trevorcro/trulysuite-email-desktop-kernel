@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Continue with Facebook (the user asked, 2026-12-23: "add apple and
+         facebook to Mail by Truly"): the same Facebook app as Truly One,
+         "Truly Suite: Truly One" (the server takes one FACEBOOK_APP_ID), with
+         com.trulysuite.email added to its Android package names and iOS
+         bundle ids. Neither value is secret: the client token is made to
+         ship inside the app; the app secret lives only on the server.
+         Where to find it: https://developers.facebook.com/apps/2028385761173894/
+         (App settings > Basic for the platforms, Advanced > Security for the
+         client token). The same app is in ios/Runner/Info.plist. -->
+    <string name="facebook_app_id" translatable="false">2028385761173894</string>
+    <string name="facebook_client_token" translatable="false">9adcd879db7092113e74ab3d42dae136</string>
+</resources>
