@@ -20,10 +20,16 @@
          no permission; nothing reads the photo library. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- Uninstalling keeps nothing, and nothing is backed up or moved to a
+         new phone (the user, 2026-12-25: Mail is the exception to our other
+         apps): no hasFragileUserData, so Android offers no "keep app
+         data". -->
     <application
         android:label="Mail by Truly"
         android:name="${applicationName}"
-        android:hasFragileUserData="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:allowBackup,android:dataExtractionRules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
