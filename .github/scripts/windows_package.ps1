@@ -136,8 +136,15 @@ function Invoke-Msi([string]$what, [string]$msi) {
     Remove-Item $log -Force -ErrorAction SilentlyContinue
 }
 
-# Really installs $older, then $msi over it, then uninstalls: throws when
-# anything is not as it should be. For a build machine only: it would remove
+# The files in $folder, as paths inside it. Not from Get-ChildItem's FullName:
+# that spells out a shortened folder (GitHub's TEMP is C:\Users\RUNNER~1\...),
+# so it does not begin with $folder (the second run, 2026-12-29).
+function Get-FilesInside([string]$folder) {
+    [IO.Directory]::GetFiles($folder, '*', [IO.SearchOption]::AllDirectories) | ForEach-Object { $_.Substring($folder.Length).TrimStart('\') }
+}
+
+# Really installs $older, then $msi over it, then uninstalls: throws, naming
+# everything that is not as it should be. For a build machine only: it would remove
 # the app from a PC that has it, so it refuses to run anywhere but on GitHub.
 function Test-WindowsMsi([string]$older, [string]$msi, [string]$inside, [string]$name, [string]$title, [int]$number) {
     if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Test-WindowsMsi runs on a GitHub runner only.' }
@@ -150,28 +157,35 @@ function Test-WindowsMsi([string]$older, [string]$msi, [string]$inside, [string]
             ForEach-Object { Get-ChildItem "$_\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue } |
             ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $title })
     }
-    function Assert-Installed([int]$build) {
+    $wrong = New-Object System.Collections.Generic.List[string]
+    function Test-Installed([int]$build) {
+        $before = $wrong.Count
         $entries = @(Get-Entries)
         if ($entries.Count -ne 1 -or $entries[0].DisplayVersion -ne "1.0.$build") {
-            throw "Windows lists '$title' as: $(($entries | ForEach-Object DisplayVersion) -join ', '); expected 1.0.$build once"
+            $wrong.Add("Windows lists '$title' as: $(($entries | ForEach-Object DisplayVersion) -join ', '); expected 1.0.$build once")
         }
-        foreach ($f in Get-ChildItem $inside -Recurse -File -Force) {
-            $there = Join-Path $place $f.FullName.Substring($inside.Length).TrimStart('\')
-            if (-not (Test-Path -LiteralPath $there) -or (Get-Item -LiteralPath $there -Force).Length -ne $f.Length) { throw "Not installed whole: $there" }
+        foreach ($f in Get-FilesInside $inside) {
+            $there = New-Object IO.FileInfo (Join-Path $place $f)
+            if (-not $there.Exists -or $there.Length -ne (New-Object IO.FileInfo (Join-Path $inside $f)).Length) { $wrong.Add("Build $build, not installed whole: $f") }
         }
-        if (-not (Test-Path -LiteralPath $shortcut)) { throw "No Start menu entry: $shortcut" }
-        $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
-        if ($target -ne (Join-Path $place "TrulySuite-$name.exe")) { throw "The Start menu entry opens $target" }
+        if (-not (Test-Path -LiteralPath $shortcut)) { $wrong.Add("No Start menu entry: $shortcut") }
+        else {
+            $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+            if ($target -ne (Join-Path $place "TrulySuite-$name.exe")) { $wrong.Add("The Start menu entry opens $target") }
+        }
+        return $wrong.Count -eq $before
     }
     Invoke-Msi '/i' $older
-    Assert-Installed ($number - 1)
-    Write-Host 'Checked: installs'
+    if (Test-Installed ($number - 1)) { Write-Host 'Checked: installs' }
     Invoke-Msi '/i' $msi
-    Assert-Installed $number
-    Write-Host 'Checked: upgrades the older one'
+    if (Test-Installed $number) { Write-Host 'Checked: upgrades the older one' }
     Invoke-Msi '/x' $msi
-    if (@(Get-Entries).Count -or (Test-Path -LiteralPath $place) -or (Test-Path -LiteralPath $shortcut)) { throw 'The uninstall left something behind' }
-    Write-Host 'Checked: uninstalls, nothing left'
+    $left = @()
+    if (@(Get-Entries).Count) { $left += 'its entry in the list of apps' }
+    if (Test-Path -LiteralPath $shortcut) { $left += $shortcut }
+    if (Test-Path -LiteralPath $place) { $left += $place; $left += @(Get-FilesInside $place) }
+    if ($left.Count) { $wrong.Add("The uninstall left: $($left -join ', ')") } else { Write-Host 'Checked: uninstalls, nothing left' }
+    if ($wrong.Count) { throw "The .msi is not right:`n$(($wrong | Select-Object -First 40) -join "`n")" }
 }
 
 # <OutDir>\TrulySuite-<Name>-Windows.msi, put there only once it was really
