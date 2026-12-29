@@ -143,8 +143,11 @@ function Test-WindowsMsi([string]$older, [string]$msi, [string]$inside, [string]
     if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Test-WindowsMsi runs on a GitHub runner only.' }
     $place = Join-Path $env:LOCALAPPDATA "Programs\$title"
     $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "$title.lnk"
+    # Windows may list an app installed for one person under HKLM too (the
+    # first run, 2026-12-29: installed, and not found under HKCU alone).
     function Get-Entries {
-        @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+        @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node' |
+            ForEach-Object { Get-ChildItem "$_\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue } |
             ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $title })
     }
     function Assert-Installed([int]$build) {
